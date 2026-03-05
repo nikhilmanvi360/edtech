@@ -4,6 +4,9 @@ import ScorePredictor from '../sections/ScorePredictor'
 import QuizSystem from '../sections/QuizSystem'
 import TeacherInsights from '../sections/TeacherInsights'
 import Analytics from '../sections/Analytics'
+import Leaderboard from '../sections/Leaderboard'
+import StudyPlanner from '../sections/StudyPlanner'
+import Reports from '../sections/Reports'
 
 export default function Home() {
     return (
@@ -12,8 +15,11 @@ export default function Home() {
             <StudentExperience />
             <ScorePredictor />
             <QuizSystem />
+            <Leaderboard />
             <TeacherInsights />
             <Analytics />
+            <StudyPlanner />
+            <Reports />
 
             {/* Footer */}
             <footer

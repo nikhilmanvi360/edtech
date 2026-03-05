@@ -52,22 +52,31 @@ export const mockStudents: StudentRecord[] = [
     { id: '007', name: 'Vikram Nair', grade: '11-D', score: 91, attendance: 95, risk: 'Low' },
 ]
 
-export async function predictScore(studyHours: number, attendance: number, subject: string): Promise<number> {
-    // Simulate API latency
-    await new Promise(r => setTimeout(r, 800))
-    // Simple regression: base 40 + hours * 4.2 + attendance * 0.3
-    const base = 40
-    const fromHours = studyHours * 4.2
-    const fromAttendance = attendance * 0.3
-    const subjectBonus: Record<string, number> = {
-        Mathematics: -3,
-        Physics: -2,
-        Chemistry: -1,
-        Biology: 1,
-        English: 2,
-        History: 3,
+import api from './axios'
+
+export interface PredictionResponse {
+    id: string
+    predicted_score: number
+    lower_bound: number
+    upper_bound: number
+    risk_level: string
+    created_at: string
+}
+
+export async function predictScore(studyHours: number, attendance: number, _subject?: string): Promise<number> {
+    try {
+        const response = await api.post<PredictionResponse>('/predict/', {
+            avg_study_hours: studyHours,
+            quiz_avg_score: attendance // Mapping attendance to quiz_avg_score for now as a proxy
+        })
+        return Math.round(response.data.predicted_score)
+    } catch (error) {
+        console.error('Prediction API failed:', error)
+        // Fallback to simpler mock if API fails during dev
+        const base = 40
+        const fromHours = studyHours * 4.2
+        const fromAttendance = attendance * 0.3
+        const raw = base + fromHours + fromAttendance
+        return Math.min(100, Math.max(0, Math.round(raw)))
     }
-    const bonus = subjectBonus[subject] ?? 0
-    const raw = base + fromHours + fromAttendance + bonus
-    return Math.min(100, Math.max(0, Math.round(raw)))
 }

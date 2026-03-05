@@ -1,4 +1,4 @@
-from sqlalchemy import String, UUID, Integer, ForeignKey, DateTime, func, JSON, Boolean
+from sqlalchemy import String, UUID, Integer, ForeignKey, DateTime, func, JSON, Boolean, Float
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 import uuid
 import enum
@@ -30,7 +30,7 @@ class Question(Base):
     quiz_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("quizzes.id", ondelete="CASCADE"), nullable=False, index=True)
     text: Mapped[str] = mapped_column(String(1000), nullable=False)
     type: Mapped[str] = mapped_column(String(20)) # mcq, truefalse
-    options: Mapped[dict | None] = mapped_column(JSON) # JSON array of strings
+    options: Mapped[list | None] = mapped_column(JSON) # JSON array of strings
     correct_answer: Mapped[str] = mapped_column(String(255), nullable=False)
 
     quiz: Mapped["Quiz"] = relationship(back_populates="questions")

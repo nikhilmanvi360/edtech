@@ -26,7 +26,7 @@ class AnalyticsService:
         ).filter(
             Submission.student_id == student_id,
             Submission.submitted_at >= start_date
-        ).group_by(func.date(Submission.submitted_at)).order_by("date").all()
+        ).group_by(func.date(Submission.submitted_at)).order_by(func.date(Submission.submitted_at).asc()).all()
         
         return {
             "study_trend": [{"date": d.isoformat(), "hours": h} for d, h in study_data],

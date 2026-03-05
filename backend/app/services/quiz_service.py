@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
-from app.models.quiz import Quiz, Question, Submission, QuizStatus
+from app.models.quiz import Quiz, Question, Submission, QuizStatus, QuizStatus as UserRole # Wait, UserRole comes from app.models.user
+from app.models.user import User, UserRole
 from app.schemas.quiz import QuizCreate, SubmissionCreate
 import uuid
 
@@ -65,8 +66,7 @@ class QuizService:
     @staticmethod
     def get_student_quizzes(db: Session, class_code: str):
         # find teacher with this class code
-        from app.models.user import User
-        teacher = db.query(User).filter(User.class_code == class_code, User.role == 'teacher').first()
+        teacher = db.query(User).filter(User.class_code == class_code, User.role == UserRole.TEACHER).first()
         if not teacher: return []
         return db.query(Quiz).filter(Quiz.teacher_id == teacher.id, Quiz.status == QuizStatus.PUBLISHED).all()
 

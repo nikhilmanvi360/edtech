@@ -8,7 +8,7 @@ export default function CustomCursor() {
     useEffect(() => {
         let raf: number
         let target = { x: -100, y: -100 }
-        let current = { x: -100, y: -100 }
+        const current = { x: -100, y: -100 }
 
         const onMove = (e: MouseEvent) => {
             target = { x: e.clientX, y: e.clientY }

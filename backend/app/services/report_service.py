@@ -1,9 +1,10 @@
 import pandas as pd
 from weasyprint import HTML
 from sqlalchemy.orm import Session
+import uuid
+from io import BytesIO, StringIO
 from app.models.user import User, UserRole
 from app.models.quiz import Submission
-from io import BytesIO, StringIO
 
 class ReportService:
     @staticmethod
@@ -45,5 +46,4 @@ class ReportService:
         pdf_bytes = HTML(string=html_out).write_pdf()
         return pdf_bytes
 
-import uuid
 report_service = ReportService()

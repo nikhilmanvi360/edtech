@@ -1,34 +1,48 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAuthStore, type Role } from '../store/authStore'
-
-const roles: { value: Role; label: string; desc: string }[] = [
-    { value: 'student', label: 'Student', desc: 'Predictor, quizzes, personal analytics' },
-    { value: 'teacher', label: 'Teacher', desc: 'Class roster, insights, alerts' },
-    { value: 'admin', label: 'Admin', desc: 'Full platform access, reports' },
-]
+import { useAuthStore } from '../store/authStore'
+import api from '../lib/axios'
 
 export default function Login() {
     const [email, setEmail] = useState('')
-    const [name, setName] = useState('')
-    const [selectedRole, setSelectedRole] = useState<Role>('student')
+    const [password, setPassword] = useState('')
     const [loading, setLoading] = useState(false)
+    const [error, setError] = useState<string | null>(null)
     const { login } = useAuthStore()
     const navigate = useNavigate()
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-        if (!email || !name) return
+        if (!email || !password) return
         setLoading(true)
-        await new Promise(r => setTimeout(r, 800))
-        login({
-            id: Date.now().toString(),
-            name,
-            email,
-            role: selectedRole,
-        })
-        setLoading(false)
-        navigate('/dashboard')
+        setError(null)
+
+        try {
+            // 1. Login to get tokens
+            const formData = new FormData()
+            formData.append('username', email)
+            formData.append('password', password)
+
+            const loginRes = await api.post('/auth/login', formData, {
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+            })
+
+            const { access_token, refresh_token } = loginRes.data
+
+            // 2. Get current user profile
+            const userRes = await api.get('/auth/me', {
+                headers: { 'Authorization': `Bearer ${access_token}` }
+            })
+
+            login(userRes.data, access_token, refresh_token)
+            navigate('/dashboard')
+        } catch (err: unknown) {
+            console.error('Login failed:', err)
+            const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+            setError(msg || 'Authentication failed. Please check your credentials.')
+        } finally {
+            setLoading(false)
+        }
     }
 
     return (
@@ -99,39 +113,8 @@ export default function Login() {
                 </div>
 
                 <form onSubmit={handleSubmit}>
-                    {/* Name */}
-                    <div style={{ marginBottom: '24px' }}>
-                        <label
-                            className="meta-text"
-                            style={{ display: 'block', marginBottom: '10px', textTransform: 'uppercase' }}
-                        >
-                            Full Name
-                        </label>
-                        <input
-                            type="text"
-                            value={name}
-                            onChange={e => setName(e.target.value)}
-                            placeholder="Nikhil Kumar"
-                            required
-                            style={{
-                                width: '100%',
-                                padding: '14px 0',
-                                border: 'none',
-                                borderBottom: '1px solid var(--color-border)',
-                                fontFamily: 'var(--font-sans)',
-                                fontSize: '15px',
-                                color: 'var(--color-primary)',
-                                background: 'transparent',
-                                outline: 'none',
-                                transition: 'border-color 200ms',
-                            }}
-                            onFocus={e => (e.target.style.borderColor = 'var(--color-primary)')}
-                            onBlur={e => (e.target.style.borderColor = 'var(--color-border)')}
-                        />
-                    </div>
-
                     {/* Email */}
-                    <div style={{ marginBottom: '32px' }}>
+                    <div style={{ marginBottom: '24px' }}>
                         <label
                             className="meta-text"
                             style={{ display: 'block', marginBottom: '10px', textTransform: 'uppercase' }}
@@ -161,52 +144,51 @@ export default function Login() {
                         />
                     </div>
 
-                    {/* Role selection */}
-                    <div style={{ marginBottom: '40px' }}>
+                    {/* Password */}
+                    <div style={{ marginBottom: '32px' }}>
                         <label
                             className="meta-text"
-                            style={{ display: 'block', marginBottom: '16px', textTransform: 'uppercase' }}
+                            style={{ display: 'block', marginBottom: '10px', textTransform: 'uppercase' }}
                         >
-                            Access Role
+                            Password
                         </label>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                            {roles.map(r => (
-                                <div
-                                    key={r.value}
-                                    onClick={() => setSelectedRole(r.value)}
-                                    style={{
-                                        padding: '16px 20px',
-                                        border: selectedRole === r.value
-                                            ? '1.5px solid var(--color-primary)'
-                                            : '1px solid var(--color-border)',
-                                        borderRadius: '10px',
-                                        display: 'flex',
-                                        justifyContent: 'space-between',
-                                        alignItems: 'center',
-                                        transition: 'all 200ms ease-out',
-                                        background: selectedRole === r.value ? 'rgba(15,23,42,0.02)' : 'transparent',
-                                    }}
-                                >
-                                    <div>
-                                        <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-primary)', marginBottom: '2px' }}>
-                                            {r.label}
-                                        </div>
-                                        <div className="meta-text">{r.desc}</div>
-                                    </div>
-                                    <div
-                                        style={{
-                                            width: '16px',
-                                            height: '16px',
-                                            borderRadius: '50%',
-                                            border: selectedRole === r.value ? '4px solid var(--color-primary)' : '1.5px solid var(--color-border)',
-                                            transition: 'all 200ms ease-out',
-                                            flexShrink: 0,
-                                        }}
-                                    />
-                                </div>
-                            ))}
-                        </div>
+                        <input
+                            type="password"
+                            value={password}
+                            onChange={e => setPassword(e.target.value)}
+                            placeholder="••••••••"
+                            required
+                            style={{
+                                width: '100%',
+                                padding: '14px 0',
+                                border: 'none',
+                                borderBottom: '1px solid var(--color-border)',
+                                fontFamily: 'var(--font-sans)',
+                                fontSize: '15px',
+                                color: 'var(--color-primary)',
+                                background: 'transparent',
+                                outline: 'none',
+                                transition: 'border-color 200ms',
+                            }}
+                            onFocus={e => (e.target.style.borderColor = 'var(--color-primary)')}
+                            onBlur={e => (e.target.style.borderColor = 'var(--color-border)')}
+                        />
                     </div>
+
+                    {error && (
+                        <div style={{
+                            marginBottom: '24px',
+                            padding: '12px',
+                            background: 'rgba(239, 68, 68, 0.05)',
+                            border: '1px solid rgba(239, 68, 68, 0.2)',
+                            borderRadius: '8px',
+                            color: '#ef4444',
+                            fontSize: '13px'
+                        }}>
+                            {error}
+                        </div>
+                    )}
+
 
                     <button
                         type="submit"
